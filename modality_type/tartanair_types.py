@@ -3,6 +3,15 @@ from .ModBase import SimpleModBase, FrameModBase, register, TYPEDICT, repeat_fun
 from os.path import join
 import numpy as np
 from .ply_io import read_ply
+import h5py
+import hdf5plugin
+from .event_utils import EventSlicer
+from pathlib import Path# import sys
+# sys.path.insert(1, '../../../eraft_utils')
+# sys.path.insert(1, '/ocean/projects/cis220039p/nleone/ERAFT')
+from .event_voxel import EventSequenceToVoxelGrid_Pytorch
+import time
+import torch
 
 '''
 In the low level, each modality corresponds to a folder in the traj folder
@@ -81,11 +90,59 @@ class EventsBase(FrameModBase):
 
     def load_frame(self, trajdir, filenamelist):
         eventtensorlist = []
+        voxelizer = EventSequenceToVoxelGrid_Pytorch(num_bins=15, gpu=False, H = 640, W = 640)
         for filename in filenamelist:
             if filename.endswith('.npz'):
                 eventtensor = np.load(join(trajdir,filename))['event_tensor']
+
+                # events = np.load(join(trajdir,filename))['event_data']
+                # start_time = time.time()
+                # eventtensor = voxelizer(events).to('cpu').numpy()
+
+                # import pdb; pdb.set_trace()
+                # print("Voxelization time for {}: {:.2f} seconds".format(filename, time.time() - start_time))
             else:
                 raise NotImplementedError
+            eventtensorlist.append(eventtensor)
+        return eventtensorlist
+    
+    def transpose(self, events):
+        return events
+
+    def resize_data(self, events):
+        return events
+    
+class EventsH5Base(FrameModBase):
+    def __init__(self, datashapelist):
+        super().__init__(datashapelist) # point dimention, e.g. 3 for tartanvo, 6 if rgb is included
+        lenlist = len(datashapelist)
+        self.data_types = []
+        for k in range(lenlist):
+            self.data_types.append(torch.float32)
+
+        self.folder_name = "" # to be filled in the derived class
+        self.file_suffix = "" # to be filled in the derived class
+
+    def load_frame(self, trajdir, filenamelist):
+        trajdir = trajdir.replace('shared', 'mdt2/datasets')
+        eventtensorlist = []
+        voxelizer = EventSequenceToVoxelGrid_Pytorch(num_bins=15, gpu=True, H = 640, W = 640, normalize=False)
+        event_slicer = EventSlicer(h5py.File(join(trajdir,"events_lcam_front.h5"), 'r'))
+        for filename in filenamelist:
+            stem = Path(filename).stem   # "000001_000002"  — strips .npz
+            parts = stem.split('_')
+            frame1 = int(parts[0])       # 1
+            frame2 = int(parts[1])       # 2
+            events = event_slicer.get_events(frame1*100000, frame2*100000) # get events between frame1 and frame2, note that the timestamp in the h5 file is in ms, while the framestr is in frame number, and the frequency is 10Hz, so we need to multiply by 100000 to get the timestamp in ms
+            events_np = np.array([events['t'], events['x'], events['y'], events['p']]).T
+            # import pdb; pdb.set_trace()
+            if events_np.shape[0] == 0:
+                events_test = np.load(join(trajdir,join('events_lcam_front', filename)))['event_data']
+                print(events_test.shape)
+                # import pdb; pdb.set_trace()
+            del events
+            eventtensor = voxelizer(events_np).to('cpu')
+            # print("Voxelization time for {}: {:.2f} seconds".format(filename, time.time() - start_time))
             eventtensorlist.append(eventtensor)
         return eventtensorlist
     
@@ -205,6 +262,10 @@ class FlowModBase(FrameModBase):
     def load_frame(self, trajdir, filenamelist):
         # if filename is None: 
         #     return np.zeros((10,10,2), dtype=np.float32), np.zeros((10,10), dtype=np.uint8) # return an arbitrary shape because it will be resized later
+        
+        ### TEMP!!
+        trajdir = trajdir.replace('tartanair_v2_event', 'tartanair_v2')
+        trajdir = trajdir.replace('shared', 'mdt2/datasets')
         if filenamelist[0].endswith('.png'):
             flow16 = repeat_function(cv2.imread, {'filename': join(trajdir, filenamelist[0]), 'flags': cv2.IMREAD_UNCHANGED}, 
                                     repeat_times=10, error_msg="loading depth " + filenamelist[0])
@@ -1128,12 +1189,31 @@ class lidar(LiDARBase):
 class event_cam(EventsBase):
     def __init__(self, datashape):
         super().__init__(datashape)
+        # self.folder_name = 'events_lcam_front'
+        # self.sub_folder = 'event_tensors_1'
+        # self.file_suffix = 'event_cam'
         self.folder_name = 'events'
-        self.sub_folder = 'event_tensors_1'
+        self.sub_folder = 'event_tensors_bk'
         self.file_suffix = 'event_tensor'
 
     def framestr2filename(self, framestr):
         framenum = int(framestr)
         framestr2 = str(framenum + 1).zfill(6)
         file_suffix = '_' + self.file_suffix if self.file_suffix != "" else ""
-        return [join(self.folder_name, join(self.sub_folder, framestr + '_' + framestr2 + file_suffix + '.npz'))]
+        return [join(self.folder_name, join(self.sub_folder, join(framestr + '_' + framestr2 + file_suffix + '.npz')))]
+        # return [join(self.folder_name, join(framestr + '_' + framestr2 + file_suffix + '.npz'))]
+
+@register(TYPEDICT)
+class event_h5_cam(EventsH5Base):
+    def __init__(self, datashape):
+        super().__init__(datashape)
+        self.file_name = 'events_lcam_front.h5'
+        self.file_suffix = 'event_cam'
+
+    def framestr2filename(self, framestr):
+        framenum = int(framestr)
+        framestr2 = str(framenum + 1).zfill(6)
+        file_suffix = '_' + self.file_suffix if self.file_suffix != "" else ""
+        # return [join(self.folder_name, join(self.sub_folder, join(framestr + '_' + framestr2 + file_suffix + '.npz')))]
+        return [join(self.folder_name, join(framestr + '_' + framestr2 + file_suffix + '.npz'))]
+        

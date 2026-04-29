@@ -213,10 +213,11 @@ class blinkflow_events(EventsBase):
         return [join(self.folder_name, framestr + self.file_suffix + '.npz')]
 
 @register(TYPEDICT)
+### CHANGE BACK TO forward_flow_1
 class mvsec_flow(FlowModBase):
     def __init__(self, datashape):
         super().__init__(datashape)
-        self.folder_name = "forward_flow_1"
+        self.folder_name = "forward_flow"
         self.file_prefix = "forward_flow"
     
     def load_frame(self, trajdir, filenamelist):
@@ -277,10 +278,11 @@ class mvsec_motion_left(SimpleModBase):
         return np.zeros((self.drop_last, self.data_shapes[k][0]), dtype=np.float32)
 
 @register(TYPEDICT)
+### CHANGE BACK TO event_tensor_1
 class mvsec_events(EventsBase):
     def __init__(self, datashape):
         super().__init__(datashape)
-        self.folder_name = "event_tensor_1"
+        self.folder_name = "event_tensor"
         self.file_suffix = "event_tensor"
     
     def framestr2filename(self, framestr):

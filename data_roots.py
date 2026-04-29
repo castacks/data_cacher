@@ -66,10 +66,11 @@ DataRoot['dgx'] = {
 
 DataRoot['psc'] = {
                         'tartan':       '/ocean/projects/cis220039p/shared/TartanAir/tartanair_v1',
-                        'tartan2':      '/ocean/projects/cis220039p/shared/tartanair_v2',   
+                        'tartan2':      '/ocean/projects/cis220039p/shared/tartanair_v2',
                         'euroc':        '/ocean/projects/cis220039p/wenshanw/euroc',
                         'tartandrive2': '/ocean/projects/cis220039p/shared/tartandrive/2023_traj/v1',
                         'tartan2_event':'/ocean/projects/cis220039p/shared/tartanair_v2_event',
+                        'tartan2_event_mdt2': '/ocean/projects/cis220039p/mdt2/datasets/tartanair_v2_event',
                         'blinkflow':    '/ocean/projects/cis220039p/shared/blinkflow/train',
                         'tum_vieo':     '/ocean/projects/cis220039p/shared/tum_vieo',
                         'vector':     '/ocean/projects/cis220039p/shared/VECtor_Dataset',

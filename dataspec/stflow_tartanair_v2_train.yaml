@@ -1,0 +1,39 @@
+---
+  task: stflow
+  global:
+    modality:
+      length: 1
+    cacher:
+      load_traj: false
+    dataset:
+      frame_skip: 0
+      seq_stride: 1
+      frame_dir: true
+    parameter:
+  data:
+    1:
+      file: "/ocean/projects/cis220039p/nleone/ERAFT/loader/data_cacher/data/event_train_tartanairv2_4.txt"
+      modality:
+        flow_lcam_front:
+          "flow0":
+            cacher_size: [640, 640]
+            length: 2
+          "mask0":
+            cacher_size: [640, 640]
+            length: 2
+        event_h5_cam:
+          "events0":
+            cacher_size: [15, 640, 640]
+            length: 2
+        rgb_lcam_front:
+          "img0":
+            cacher_size: [640, 640]
+            length: 2
+      cacher:
+        data_root_key: tartan2_event_mdt2
+        subset_framenum: 400
+        worker_num: 3
+      dataset:
+        frame_skip: 0
+      parameter:
+        intrinsics: [640, 640, 320, 320, 320, 320]

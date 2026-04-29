@@ -1,12 +1,13 @@
 import numpy as np
 import ctypes
+import torch
 import multiprocessing as mp
 
 def convert_type(nptype):
     '''
     return type, number of bytes
     '''
-    if nptype == np.float32:
+    if nptype == np.float32 or nptype == torch.float32:
         return ctypes.c_float, 4
     if nptype == np.float64:
         return ctypes.c_double, 8

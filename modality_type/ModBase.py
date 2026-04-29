@@ -159,6 +159,9 @@ class SimpleModBase(ModBase):
         The startingframe indicates the starting frame of this modality
         It is used in the case that the trajectory is cropped into pieces and the current trajectory is not start from the first frame
         '''
+        ### TEMP!
+        trajdir = trajdir.replace('tartanair_v2_event', 'tartanair_v2')
+        trajdir = trajdir.replace('shared', 'mdt2/datasets')
         filenamelist = self.get_filename()
         datalist = []
         for k, filename in enumerate(filenamelist):
